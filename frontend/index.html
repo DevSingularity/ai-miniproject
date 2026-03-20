@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Puzzle & Game Agent System</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .system-info {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin: 48px 0; max-width: 900px; width: 100%;
+    }
+    .sys-item {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .sys-icon { font-size: 1.2rem; }
+    .sys-text { font-family: var(--mono); font-size: 0.75rem; }
+    .sys-label { color: var(--text-dim); font-size: 0.65rem; letter-spacing: 0.1em; }
+    .sys-val { color: var(--primary); }
+
+    .module-label {
+      font-family: var(--display); font-size: 0.6rem; letter-spacing: 0.15em;
+      text-transform: uppercase; margin-bottom: 24px; color: var(--text-dim);
+    }
+    .module-label span { color: var(--primary); }
+
+    .hero-cta { display: flex; gap: 12px; justify-content: center; margin-bottom: 40px; }
+    .algo-pill {
+      display: inline-block;
+      font-family: var(--mono); font-size: 0.65rem;
+      color: var(--accent); border: 1px solid rgba(57,229,0,0.25);
+      background: rgba(57,229,0,0.06); padding: 3px 9px;
+      border-radius: 4px; margin: 2px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating particles -->
+  <div id="particles"></div>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-logo">⬡ AI<span>SYSTEM</span></div>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="puzzle.html" class="nav-link">🧩 Puzzle Solver</a>
+        <a href="game.html" class="nav-link">🎮 Game AI</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-badge">◉ ARTIFICIAL INTELLIGENCE DEMO SYSTEM v2.0</div>
+
+    <h1 class="hero-title">
+      AI <span class="glow">Puzzle</span> Solver<br/>
+      &amp; <span class="accent">Game</span> Agent
+    </h1>
+
+    <p class="hero-sub">
+      A full-stack demonstration of intelligent agents — state-space search,
+      heuristic optimization, and adversarial decision-making through
+      interactive visualization.
+    </p>
+
+    <div class="hero-cta">
+      <a href="puzzle.html" class="btn btn-primary">
+        🧩 Launch Puzzle Solver
+      </a>
+      <a href="game.html" class="btn btn-accent">
+        🎮 Play Connect 4 AI
+      </a>
+    </div>
+
+    <!-- Module cards -->
+    <div class="hero-cards">
+      <a href="puzzle.html" class="hero-card">
+        <div class="hero-card-num">MODULE 01</div>
+        <div class="hero-card-icon">🧩</div>
+        <div class="hero-card-title">8-Puzzle State Space Search</div>
+        <div class="hero-card-desc">
+          Solve the classic 8-puzzle using 7 different algorithms with step-by-step
+          animated visualization, full metrics, and solvability detection.
+        </div>
+        <div class="hero-card-tags">
+          <span class="tag">BFS</span>
+          <span class="tag">DFS</span>
+          <span class="tag">IDDFS</span>
+          <span class="tag">A*</span>
+          <span class="tag">Greedy</span>
+          <span class="tag">Hill Climbing</span>
+          <span class="tag">Sim. Annealing</span>
+        </div>
+      </a>
+
+      <a href="game.html" class="hero-card">
+        <div class="hero-card-num">MODULE 02</div>
+        <div class="hero-card-icon">🎮</div>
+        <div class="hero-card-title">Connect 4 Adversarial AI</div>
+        <div class="hero-card-desc">
+          Challenge an AI opponent powered by MiniMax and Alpha-Beta pruning.
+          Three difficulty levels from random to near-perfect play.
+        </div>
+        <div class="hero-card-tags">
+          <span class="tag">MiniMax</span>
+          <span class="tag">Alpha-Beta</span>
+          <span class="tag">Easy</span>
+          <span class="tag">Medium</span>
+          <span class="tag">Hard</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- Tech stack info -->
+    <div class="system-info">
+      <div class="sys-item">
+        <span class="sys-icon">🐍</span>
+        <div class="sys-text">
+          <div class="sys-label">Backend</div>
+          <div class="sys-val">Python + Flask</div>
+        </div>
+      </div>
+      <div class="sys-item">
+        <span class="sys-icon">⚡</span>
+        <div class="sys-text">
+          <div class="sys-label">Frontend</div>
+          <div class="sys-val">HTML + CSS + JS</div>
+        </div>
+      </div>
+      <div class="sys-item">
+        <span class="sys-icon">🔌</span>
+        <div class="sys-text">
+          <div class="sys-label">API</div>
+          <div class="sys-val">REST JSON</div>
+        </div>
+      </div>
+      <div class="sys-item">
+        <span class="sys-icon">🧠</span>
+        <div class="sys-text">
+          <div class="sys-label">Algorithms</div>
+          <div class="sys-val">9 implemented</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      AI Puzzle Solver &amp; Game Agent System — Built with <span>♥</span> using Python &amp; Vanilla JS
+    </div>
+  </footer>
+
+  <script>
+    // Generate floating particles
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.cssText = `
+        left: ${Math.random() * 100}vw;
+        animation-duration: ${6 + Math.random() * 10}s;
+        animation-delay: ${Math.random() * 8}s;
+        opacity: ${0.3 + Math.random() * 0.5};
+        width: ${1 + Math.random() * 2}px;
+        height: ${1 + Math.random() * 2}px;
+        background: ${Math.random() > 0.5 ? 'var(--primary)' : 'var(--accent)'};
+      `;
+      container.appendChild(p);
+    }
+  </script>
+</body>
+</html>

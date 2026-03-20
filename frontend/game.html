@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Connect 4 AI — Game Agent System</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    /* ── Layout ── */
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: start;
+      padding-bottom: 60px;
+    }
+
+    /* ── Board Area ── */
+    .board-section { display: flex; flex-direction: column; gap: 16px; }
+    .column-arrows {
+      display: grid; grid-template-columns: repeat(7, 72px);
+      gap: 6px; justify-content: center;
+    }
+    .col-arrow {
+      height: 32px; display: flex; align-items: center; justify-content: center;
+      font-family: var(--display); font-size: 0.7rem; color: var(--text-dim);
+      cursor: pointer; border-radius: 6px; transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .col-arrow:hover { color: var(--primary); border-color: var(--border); background: var(--surface2); }
+    .col-arrow.active { color: var(--primary); border-color: var(--primary); background: rgba(0,217,232,0.08); }
+    .col-arrow.highlight { background: rgba(0,217,232,0.15); animation: glow-pulse 1s ease infinite; }
+
+    /* ── Connect 4 Board ── */
+    .c4-board {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 14px; padding: 12px;
+      display: grid; grid-template-columns: repeat(7, 72px);
+      grid-template-rows: repeat(6, 72px);
+      gap: 6px; justify-content: center;
+      position: relative;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    .c4-board::before {
+      content: ''; position: absolute; inset: 0; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0,217,232,0.03) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .c4-cell {
+      width: 72px; height: 72px;
+      background: var(--bg); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: all 0.15s ease;
+      border: 2px solid var(--surface3);
+    }
+    .c4-cell:hover { border-color: rgba(0,217,232,0.3); }
+    .c4-cell.hover-col { border-color: rgba(0,217,232,0.4); background: rgba(0,217,232,0.04); }
+
+    .piece {
+      width: 56px; height: 56px; border-radius: 50%;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform: scale(0);
+    }
+    .piece.player {
+      background: radial-gradient(circle at 35% 35%, #fff 0%, #00d9e8 30%, #007a8a 100%);
+      box-shadow: 0 0 20px rgba(0,217,232,0.7), 0 4px 12px rgba(0,0,0,0.4);
+      transform: scale(1);
+    }
+    .piece.ai {
+      background: radial-gradient(circle at 35% 35%, #fff 0%, #ff3a5c 30%, #8a0020 100%);
+      box-shadow: 0 0 20px rgba(255,58,92,0.7), 0 4px 12px rgba(0,0,0,0.4);
+      transform: scale(1);
+    }
+    .piece.winner {
+      animation: winner-pulse 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes winner-pulse {
+      from { box-shadow: 0 0 20px currentColor, 0 0 40px currentColor; transform: scale(1); }
+      to   { box-shadow: 0 0 40px currentColor, 0 0 80px currentColor; transform: scale(1.08); }
+    }
+    .piece.drop-anim { animation: drop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes drop-in {
+      from { transform: scale(0) translateY(-20px); opacity: 0.5; }
+      to   { transform: scale(1) translateY(0);     opacity: 1; }
+    }
+
+    /* ── Turn indicator ── */
+    .turn-indicator {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 20px; border-radius: 10px;
+      font-family: var(--display); font-size: 0.75rem; letter-spacing: 0.1em;
+      border: 1px solid; transition: all 0.3s;
+    }
+    .turn-indicator.player { color: var(--primary); border-color: var(--primary); background: rgba(0,217,232,0.07); }
+    .turn-indicator.ai     { color: var(--danger);  border-color: var(--danger);  background: rgba(255,58,92,0.07); }
+    .turn-indicator.idle   { color: var(--text-dim); border-color: var(--border); background: var(--surface2); }
+
+    .turn-disc {
+      width: 20px; height: 20px; border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .turn-disc.player { background: var(--primary); box-shadow: 0 0 12px rgba(0,217,232,0.8); }
+    .turn-disc.ai     { background: var(--danger);  box-shadow: 0 0 12px rgba(255,58,92,0.8); }
+    .turn-disc.idle   { background: var(--text-dim); }
+
+    /* ── Game over overlay ── */
+    .game-over-banner {
+      display: none; align-items: center; justify-content: center; gap: 12px;
+      padding: 18px 24px; border-radius: 12px;
+      font-family: var(--display); font-size: 1.1rem; font-weight: 700;
+      letter-spacing: 0.05em; border: 2px solid;
+      animation: fade-in-up 0.5s ease;
+    }
+    .game-over-banner.visible { display: flex; }
+    .game-over-banner.player_win { color: var(--accent); border-color: var(--accent); background: rgba(57,229,0,0.1); box-shadow: var(--glow-green); }
+    .game-over-banner.ai_win    { color: var(--danger);  border-color: var(--danger);  background: rgba(255,58,92,0.1); }
+    .game-over-banner.draw      { color: var(--warn);    border-color: var(--warn);    background: rgba(255,184,0,0.1); }
+
+    /* ── Side Panel ── */
+    .side-panel { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Legend */
+    .legend { display: flex; flex-direction: column; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 12px; }
+    .legend-disc {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    }
+    .legend-disc.player { background: radial-gradient(circle at 35% 35%, #fff, #00d9e8, #007a8a); }
+    .legend-disc.ai     { background: radial-gradient(circle at 35% 35%, #fff, #ff3a5c, #8a0020); }
+    .legend-text { font-family: var(--mono); font-size: 0.78rem; }
+    .legend-name { color: var(--text); }
+    .legend-sub  { color: var(--text-dim); font-size: 0.65rem; }
+
+    /* Move history */
+    .history-list {
+      display: flex; flex-direction: column; gap: 4px;
+      max-height: 240px; overflow-y: auto;
+    }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 10px; border-radius: 6px;
+      font-family: var(--mono); font-size: 0.72rem;
+      border: 1px solid var(--border2); background: var(--surface2);
+      animation: fade-in-up 0.2s ease;
+    }
+    .history-item .badge {
+      padding: 2px 8px; border-radius: 4px; font-size: 0.6rem;
+    }
+    .history-item.player .badge { background: rgba(0,217,232,0.15); color: var(--primary); }
+    .history-item.ai     .badge { background: rgba(255,58,92,0.15); color: var(--danger); }
+
+    /* AI thinking info */
+    .ai-info { font-family: var(--mono); font-size: 0.72rem; }
+    .ai-info-row {
+      display: flex; justify-content: space-between;
+      padding: 6px 0; border-bottom: 1px solid var(--border2);
+    }
+    .ai-info-label { color: var(--text-dim); }
+    .ai-info-value { color: var(--primary); }
+
+    /* Score display */
+    .score-board {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px;
+      align-items: center; text-align: center;
+    }
+    .score-num {
+      font-family: var(--display); font-size: 2rem; font-weight: 900;
+    }
+    .score-num.player { color: var(--primary); text-shadow: 0 0 15px rgba(0,217,232,0.5); }
+    .score-num.ai { color: var(--danger); text-shadow: 0 0 15px rgba(255,58,92,0.5); }
+    .score-label { font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); }
+    .score-vs { font-family: var(--display); font-size: 0.8rem; color: var(--text-dim); }
+
+    @media (max-width: 1000px) {
+      .game-layout { grid-template-columns: 1fr; }
+      .c4-board { grid-template-columns: repeat(7, 52px); grid-template-rows: repeat(6, 52px); }
+      .c4-cell { width: 52px; height: 52px; }
+      .piece { width: 40px; height: 40px; }
+      .column-arrows { grid-template-columns: repeat(7, 52px); }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-logo">⬡ AI<span>SYSTEM</span></div>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="puzzle.html" class="nav-link">🧩 Puzzle Solver</a>
+        <a href="game.html" class="nav-link active">🎮 Game AI</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <div class="page-badge">MODULE 02 — ADVERSARIAL SEARCH</div>
+      <h1 class="page-title">Connect 4 <span>Game AI</span></h1>
+      <p class="page-desc">
+        Challenge an AI powered by MiniMax with Alpha-Beta pruning.
+        Click a column to drop your piece. The AI responds instantly.
+      </p>
+    </div>
+
+    <div class="game-layout">
+      <!-- LEFT: Board -->
+      <div class="board-section">
+        <!-- Turn indicator -->
+        <div class="turn-indicator idle" id="turn-indicator">
+          <div class="turn-disc idle" id="turn-disc"></div>
+          <span id="turn-text">Click "New Game" to start</span>
+        </div>
+
+        <!-- Game over banner -->
+        <div class="game-over-banner" id="game-over"></div>
+
+        <!-- Column arrows -->
+        <div class="column-arrows" id="col-arrows"></div>
+
+        <!-- Board -->
+        <div class="c4-board" id="c4-board"></div>
+
+        <!-- Bottom controls -->
+        <div class="btn-group">
+          <button class="btn btn-accent" onclick="newGame()">▶ New Game</button>
+          <button class="btn btn-ghost" id="restart-btn" onclick="newGame()" style="display:none;">
+            ↺ Play Again
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Side panel -->
+      <div class="side-panel">
+
+        <!-- Score -->
+        <div class="card">
+          <div class="card-title">Score</div>
+          <div class="score-board">
+            <div>
+              <div class="score-num player" id="score-player">0</div>
+              <div class="score-label">You</div>
+            </div>
+            <div class="score-vs">VS</div>
+            <div>
+              <div class="score-num ai" id="score-ai">0</div>
+              <div class="score-label">AI</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="card">
+          <div class="card-title">Settings</div>
+          <div class="form-group">
+            <label class="form-label">AI Difficulty</label>
+            <select id="difficulty" class="form-control" onchange="updateDifficultyInfo()">
+              <option value="easy">Easy — Random moves</option>
+              <option value="medium">Medium — MiniMax depth 4</option>
+              <option value="hard" selected>Hard — Alpha-Beta depth 7</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">First Move</label>
+            <select id="first-move" class="form-control">
+              <option value="player" selected>You go first</option>
+              <option value="ai">AI goes first</option>
+            </select>
+          </div>
+          <div id="difficulty-desc" class="algo-info" style="font-size:0.7rem; padding:8px 10px;">
+            Alpha-Beta pruning MiniMax at depth 7. Near-perfect play with efficient tree search.
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="card">
+          <div class="card-title">Players</div>
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-disc player"></div>
+              <div class="legend-text">
+                <div class="legend-name">You (Cyan)</div>
+                <div class="legend-sub">Human player</div>
+              </div>
+            </div>
+            <div class="legend-item">
+              <div class="legend-disc ai"></div>
+              <div class="legend-text">
+                <div class="legend-name">AI (Red)</div>
+                <div class="legend-sub">MiniMax agent</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI info -->
+        <div class="card" id="ai-info-card">
+          <div class="card-title">AI Decision Info</div>
+          <div class="ai-info">
+            <div class="ai-info-row">
+              <span class="ai-info-label">Algorithm</span>
+              <span class="ai-info-value" id="ai-algo">—</span>
+            </div>
+            <div class="ai-info-row">
+              <span class="ai-info-label">Search Depth</span>
+              <span class="ai-info-value" id="ai-depth">—</span>
+            </div>
+            <div class="ai-info-row">
+              <span class="ai-info-label">Nodes Evaluated</span>
+              <span class="ai-info-value" id="ai-nodes">—</span>
+            </div>
+            <div class="ai-info-row">
+              <span class="ai-info-label">Position Score</span>
+              <span class="ai-info-value" id="ai-score">—</span>
+            </div>
+            <div class="ai-info-row" style="border-bottom:none;">
+              <span class="ai-info-label">Column Chosen</span>
+              <span class="ai-info-value" id="ai-col">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Move history -->
+        <div class="card">
+          <div class="card-title">Move History</div>
+          <div class="history-list" id="history-list">
+            <div style="color:var(--text-dim); font-family:var(--mono); font-size:0.72rem; padding:8px;">
+              No moves yet
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">Connect 4 AI — <span>Module 02</span> — Adversarial Search</div>
+  </footer>
+
+  <script src="js/game.js"></script>
+</body>
+</html>
